@@ -37,3 +37,37 @@ spring:
 #        # 最小空闲连接
 #        min-idle: 5
 
+
+# swagger配置
+swagger:
+  info:
+    # 标题
+    title: '标题：RuoYi-Cloud-Plus微服务权限管理系统_接口文档'
+    # 描述
+    description: '描述：微服务权限管理系统, 具体包括XXX,XXX模块...'
+    # 版本
+    version: '版本号：系统版本...'
+    # 作者信息
+    contact:
+      name: Lion Li
+      email: crazylionli@163.com
+      url: https://gitee.com/dromara/RuoYi-Cloud-Plus
+
+  # 服务文档路径映射 参考 gateway router 配置
+  # 默认为服务名去除前缀转换为path 此处填特殊的配置
+  service-mapping:
+    ruoyi-gen: /code
+
+springdoc:
+  api-docs:
+    # 是否开启接口文档
+    enabled: true
+  swagger-ui:
+    # 持久化认证数据
+    persistAuthorization: true
+  show-actuator: true
+  use-management-port: false
+  # 配置要扫描的包
+  packages-to-scan: com.open.redis
+  # 配置要匹配的路径
+  paths-to-match: /*

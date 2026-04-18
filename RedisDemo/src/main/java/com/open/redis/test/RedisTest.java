@@ -6,8 +6,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.*;
 import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.open.redis.dto.UserDTO;
+import javax.validation.Valid;
 import redis.clients.jedis.Jedis;
 
 import java.util.*;
@@ -445,5 +449,57 @@ public class RedisTest {
                         .limit((originalMap.size() + (i == numPartitions - 1? 0 : numPartitions - 1)) / numPartitions)
                         .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)))
                 .collect(Collectors.toList());
+    }
+    
+    /**
+     * 新增用户
+     * @param userDTO 用户DTO
+     * @return 新增结果
+     */
+    @PostMapping("/user")
+    public String addUser(@Valid @RequestBody UserDTO userDTO) {
+        // 生成用户ID
+        Long userId = System.currentTimeMillis();
+        userDTO.setId(userId);
+        
+        // 将用户信息存储到Redis
+        String userKey = "user:" + userId;
+        redisTemplate.opsForHash().put(userKey, "id", userId.toString());
+        redisTemplate.opsForHash().put(userKey, "username", userDTO.getUsername());
+        redisTemplate.opsForHash().put(userKey, "password", userDTO.getPassword());
+        redisTemplate.opsForHash().put(userKey, "email", userDTO.getEmail());
+        redisTemplate.opsForHash().put(userKey, "phone", userDTO.getPhone());
+        
+        // 设置过期时间为1小时
+        redisTemplate.expire(userKey, 1, TimeUnit.HOURS);
+        
+        return "用户添加成功，用户ID：" + userId;
+    }
+    
+    /**
+     * 查询用户
+     * @param userId 用户ID
+     * @return 用户信息
+     */
+    @GetMapping("/user")
+    public UserDTO getUser(@RequestParam("userId") Long userId) {
+        String userKey = "user:" + userId;
+        
+        // 从Redis获取用户信息
+        Map<Object, Object> userMap = redisTemplate.opsForHash().entries(userKey);
+        
+        if (userMap.isEmpty()) {
+            return null;
+        }
+        
+        // 构建UserDTO对象
+        UserDTO userDTO = new UserDTO();
+        userDTO.setId(Long.valueOf(userMap.get("id").toString()));
+        userDTO.setUsername(userMap.get("username").toString());
+        userDTO.setPassword(userMap.get("password").toString());
+        userDTO.setEmail(userMap.get("email").toString());
+        userDTO.setPhone(userMap.get("phone").toString());
+        
+        return userDTO;
     }
 }
